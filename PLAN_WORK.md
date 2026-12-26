@@ -161,7 +161,7 @@ On the emulator (rotate with the ⟳ buttons in the Running Devices toolbar):
 - [ ] Fix anything broken; log every agent mistake in `REVIEW_LOG.md`; **commit** fixes
 
 ## Phase 6 — Docs
-- [ ] Create **`REVIEW_LOG.md`** (doesn't exist yet). Brief: ≥ 3 entries; **L1 s33 says A1 asks for ≥ 4** → write at least 4, in the course format:
+- [ ] **`REVIEW_LOG.md`** already exists with entry 1. Add yours below it, numbered from 2. Brief: ≥ 3 entries; **L1 s33 says A1 asks for ≥ 4** → at least 4 in total, in the course format:
   ```
   ## 1 · <short title>
   Generated: <what the agent wrote>
@@ -203,5 +203,5 @@ app/src/main/res/values/strings.xml   ⬜ Phase 4 adds 4 strings
 app/src/test/java/com/orchen/tictactoe/game/GameTest.kt        ✅ done
 app/src/test/java/com/orchen/tictactoe/ui/GameViewModelTest.kt ✅ done
 gradle/libs.versions.toml         ✅ done
-SPEC.md ✅  CLAUDE.md ✅  PLAN_WORK.md ✅  REVIEW_LOG.md ⬜  README.md ⬜
+SPEC.md ✅  CLAUDE.md ✅  PLAN_WORK.md ✅  REVIEW_LOG.md 🟡 (entry 1 in)  README.md ⬜
 ```
