@@ -4,19 +4,62 @@ Work plan built from `a1-llms.txt` (the brief), `SPEC.md`, `CLAUDE.md` and lectu
 If anything here conflicts with the brief, the brief wins.
 
 Grading: app works (60) · code written the way taught in class (25) · SPEC/CLAUDE/REVIEW_LOG (15).
-Both partners must be able to explain every line without the agent (otherwise max 50).
+**Both partners must be able to explain every line without the agent** (otherwise max 50), including the parts the other partner built.
 
 Lecture references are written like **[L7 s20]** = Lecture 7, slide 20.
 
 ---
 
-## Architecture decision: a ViewModel, UDF style (Lecture 7)
+## 👋 Handoff: where we are, and what you do next
 
-- The game state lives in a **`GameViewModel`**. The lecturer confirmed by email that a ViewModel is allowed for A1 (taught in L7, not required).
-- We use the **UDF rung** [L7 s13]: **one state comes out, one door leads in**.
-- We skip Layers and Clean (no repository, no use cases, no DI). A1 has one screen and no shared data. "Skip the rung you do not need, and write down why" [L7 s48]: write that reason in `CLAUDE.md`.
-- A ViewModel survives rotation, but **not** process death [L7 s18, s24]. The brief only asks for rotation, so we don't use `SavedStateHandle` (optional extra, see Phase 3).
+**Phases 0–3 are done** (by Or). **You continue from Phase 4 to the end (Phase 7).**
 
+| Phase | What | Status | Commit |
+|---|---|---|---|
+| 0 | Repo, `SPEC.md`, `CLAUDE.md`, `.gitignore` | ✅ done | `dafc1f3`, `8e8a571`, `da72912` |
+| 1 | Android project (Empty Activity) + ViewModel libraries | ✅ done | `5ff79b6` |
+| 2 | Game rules in plain Kotlin + 13 tests | ✅ done | `6a305b0` |
+| 3 | `GameViewModel` (UDF) + 8 tests | ✅ done | `aa14084` |
+| 4 | **Compose UI: the game screen** | ⏭️ **you start here** | |
+| 5 | Verify on the emulator (incl. rotation) | ⬜ | |
+| 6 | `REVIEW_LOG.md`, screen recording, `README.md` | ⬜ | |
+| 7 | Tag `a1`, submit on Moodle, AI declaration form | ⬜ | |
+
+**Right now the app still shows "Hello Android!"**. The game logic and state work and are tested, but there is no game screen yet. That screen is Phase 4.
+
+### Before you start (first time on your computer)
+1. Install Android Studio from https://developer.android.com/studio (Standard setup).
+2. Clone the repo: `git clone https://github.com/OrChen555/A1-Tic-Tac-Toe.git`, then **File → Open** the folder in Android Studio. Studio creates `local.properties` by itself. It is in `.gitignore`, so never commit it.
+3. Create an emulator: **Device Manager → + → a Pixel phone**.
+4. Press **Run ▶**. You should see "Hello Android!".
+5. Check the tests: right-click `app/src/test/java/com/orchen/tictactoe` → **Run 'Tests in …'**. You should see **21 passing**. From a terminal: `./gradlew test`.
+6. **Read these files first, in this order** (you must be able to explain them):
+   `SPEC.md` → `CLAUDE.md` → `game/Game.kt` → `ui/GameViewModel.kt` → the two test files.
+
+**If you run into these, here are the fixes:**
+- *"Device is offline" / "Installation failed"* → the emulator was still booting. Wait for the home screen, then Run again. If it keeps happening, check for an old `adb.exe` in `C:\Windows`: it can clash with Studio's adb. Renaming it to `adb.exe.old` (admin PowerShell) fixes it.
+- *Red underlines everywhere after editing Gradle files, but the build passes* → Studio's index is stale. **Ctrl+Shift+O** (Sync Project with Gradle Files) fixes it.
+- *Emulator very slow ("System UI isn't responding")* → click **Wait**, close heavy programs, or create a lighter emulator (API 35/36).
+
+### What is already built (so you can use it)
+```
+app/src/main/java/com/orchen/tictactoe/
+  MainActivity.kt          template: still shows Greeting("Android")  → you replace it in Phase 4
+  game/Game.kt             Player (X, O, next()), GameResult (Playing / Win(player) / Draw),
+                           winnerOf(board), resultOf(board). Plain Kotlin, no Android imports.
+  ui/GameViewModel.kt      GameUiState(board, currentPlayer, result)
+                           GameEvent: CellClicked(index), PlayAgain
+                           GameViewModel: private _uiState, read-only uiState: StateFlow, onEvent(event)
+  ui/theme/                template theme: TicTacToeTheme
+app/src/test/java/com/orchen/tictactoe/
+  game/GameTest.kt         13 tests: all 8 winning lines, draw, playing, next()
+  ui/GameViewModelTest.kt  8 tests: start, turns, filled cell ignored, win, no moves after win, draw, play again
+gradle/libs.versions.toml  lifecycle = 2.11.1 (viewmodel-compose, runtime-compose); versions only here
+```
+- The board is a `List<Player?>` of 9 cells, numbered `0 1 2 / 3 4 5 / 6 7 8`. `null` means empty.
+- **The ViewModel already enforces the rules.** It ignores taps on filled cells and taps after the game ended. The UI does **not** need to check that: it just sends `GameEvent.CellClicked(index)`.
+
+### How the pieces connect (UDF, Lecture 7)
 ```
 GameRoute  ──gets──▶  GameViewModel  ──uses──▶  game/Game.kt (plain Kotlin rules)
    │ collectAsStateWithLifecycle()
@@ -26,127 +69,99 @@ GameScreen(state, onEvent)   ← stateless; never sees the ViewModel
    ├─ Board → Cell × 9
    └─ PlayAgainButton
 ```
+State goes **down** (`GameUiState`), taps go **up** (`onEvent(GameEvent…)`).
+
+### Decisions already made (don't change them without talking to Or)
+- **ViewModel + UDF** [L7]: one `uiState` out, one `onEvent` in. The lecturer confirmed by email that a ViewModel is allowed for A1 (taught in L7, not required).
+- **No repository / DI / SavedStateHandle**: one screen, no shared data [L7 s48]. Process death is out of scope (`SPEC.md`).
+- **Only allowed extra libraries:** `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`.
+- **Commit on `main`**, one commit per phase. **Don't create the `a1` tag until Phase 7.**
 
 ---
 
 ## How we work with the agent (the course method)
 - **Prompt ladder** [L1 s37]: PLAN (plan mode, Shift+Tab, no code) → BUILD one requirement, then `./gradlew assembleDebug` → ITERATE → EXPLAIN ("list every file you changed and why; flag anything not in SPEC.md").
 - **Build · Run · Explain** [L1 s41]: build it yourself, cold start, tap everything, **rotate**, press Home and come back, then explain each file out loud with no agent.
-- **Read a ViewModel in this order** [L7 s20]: constructor → public members (one `uiState`, one `onEvent`) → imports (no Android/Compose) → bodies.
-- **Every mistake you catch** → one `REVIEW_LOG.md` entry + one rule in `CLAUDE.md` [L1 s33].
-- Commit after each phase.
+- **Every mistake you catch** → one `REVIEW_LOG.md` entry + one rule in `CLAUDE.md` [L1 s33]. **Write it down the moment it happens.**
+- Before each phase, start Claude Code in the repo folder (`claude`). It reads `CLAUDE.md` automatically.
 
 ---
 
-## Phase 0 — Repo setup (mostly done)
-- [x] `a1-llms.txt`, `SPEC.md` (before any code), `CLAUDE.md`, `.gitignore`
-- [x] Update `CLAUDE.md` with rules someone can **check** (a rule, not a wish [L7 s56–57]):
-  - Stack: versions only in `gradle/libs.versions.toml`, never in module files [L1 s16]
-  - Commands: `./gradlew assembleDebug`, `./gradlew test` [L1 s12]
-  - Architecture: UDF with one `GameViewModel`; no repository/use cases/DI, because A1 has one screen and no shared data [L7 s48]
-  - ViewModel: no `Context`, `View`, resource or Compose type in it [L7 s61 A1]
-  - Mutable state is private; the UI gets a read-only `StateFlow` [L7 s61 A2]
-  - One `uiState` out, one `onEvent(event)` in [L7 s19–20]
-  - The UI collects with `collectAsStateWithLifecycle()`, never `collectAsState()` [L7 s57 D]
-  - `GameScreen` gets state and lambdas only and never sees the ViewModel [L7 s29]
-  - Kotlin: no `!!`; models are data classes; states and events are sealed [L2 s40]
-  - UI: Material 3 only; colours/type from `MaterialTheme`; strings in `res/values/strings.xml`; size → clickable → padding, targets ≥ 48 dp; small components with `@Preview` [L4 s40]
-  - State holds immutable values (`List`, not `MutableList`): replace, don't mutate [L5 s55]
-  - "Done means: it builds, you ran it, you listed every file you changed" · "When unsure, ask" [L1 s36]
-- [x] `SPEC.md`: already says ViewModel. Add one line: "survives rotation; process death is out of scope"
-- [ ] Create `REVIEW_LOG.md` (empty template) now, and fill it in while working
-- [ ] Create a **public** GitHub repo, push `main`
+## ✅ Phase 0 — Repo setup (done)
+`a1-llms.txt`, `SPEC.md` (committed before any code), `CLAUDE.md` with checkable rules (stack, commands, UDF architecture, ViewModel/UI/Kotlin rules, never-list), `.gitignore`. Public repo on GitHub.
 
-## Phase 1 — Create the Android project (in Android Studio, not with the agent) [L1 s18, s37]
-- [ ] File → New Project → **Empty Activity**, Kotlin, Kotlin DSL, version catalog, created in this folder
-- [ ] Check: `MainActivity : ComponentActivity`, `enableEdgeToEdge()`, `setContent { Theme { … } }` [L1 s15]; no `res/layout/`, no AppCompat
-- [ ] Add through the **version catalog** (no versions in `app/build.gradle.kts`):
-  - `androidx.lifecycle:lifecycle-viewmodel-compose`: for `viewModel()`
-  - `androidx.lifecycle:lifecycle-runtime-compose`: for `collectAsStateWithLifecycle()`
-- [ ] `./gradlew assembleDebug` → run on the emulator → **commit** "Create Compose project"
+## ✅ Phase 1 — Android project (done)
+Empty Activity template, package `com.orchen.tictactoe`, min SDK 24. `lifecycle-viewmodel-compose` and `lifecycle-runtime-compose` added through the version catalog (one shared `lifecycle` version). "Hello Android!" runs on the emulator.
 
-## Phase 2 — Game rules in plain Kotlin + tests [L2 s11, s13, s39]
-File `game/Game.kt` (no Android/Compose imports):
-- [ ] `enum class Player { X, O }`
-- [ ] `sealed interface GameResult { data object Playing; data class Win(val player: Player); data object Draw }`. Use `when` with no `else`
-- [ ] Board = immutable `List<Player?>` of 9 cells
-- [ ] Pure functions: `winnerOf(board)` (8 lines: 3 rows, 3 columns, 2 diagonals) and `resultOf(board)`
-- [ ] `src/test/.../GameTest.kt`: row / column / diagonal win, draw, still playing → `./gradlew test`
-- [ ] **Commit** "Add game rules and tests"
+## ✅ Phase 2 — Game rules + tests (done)
+`game/Game.kt` and `GameTest.kt` (13 tests, all 8 winning lines). Template example tests deleted.
 
-## Phase 3 — GameViewModel (UDF) [L7 s19–22, s25, s28]
-Start in **plan mode**: "Read SPEC.md and CLAUDE.md. Plan GameViewModel: one GameUiState, one onEvent(event), a read-only StateFlow out. For each piece of state, say where it lives and how long. No code yet."
+## ✅ Phase 3 — GameViewModel + tests (done)
+`ui/GameViewModel.kt` in the L7 shape [L7 s19–20] and `GameViewModelTest.kt` (8 tests). 21 tests pass.
 
-- [ ] `GameUiState` (data class, the **window**'s content):
-  ```kotlin
-  data class GameUiState(
-      val board: List<Player?> = List(9) { null },
-      val currentPlayer: Player = Player.X,
-      val result: GameResult = GameResult.Playing,
-  )
-  ```
-- [ ] `GameEvent` (sealed, the only things that can happen):
-  ```kotlin
-  sealed interface GameEvent {
-      data class CellClicked(val index: Int) : GameEvent
-      data object PlayAgain : GameEvent
-  }
-  ```
-- [ ] `GameViewModel` with the course shape:
-  ```kotlin
-  class GameViewModel : ViewModel() {
-      private val _uiState = MutableStateFlow(GameUiState())   // wheels: private
-      val uiState: StateFlow<GameUiState> = _uiState.asStateFlow() // window: read-only
+---
 
-      fun onEvent(event: GameEvent) {                           // button: the only way in
-          when (event) {
-              is GameEvent.CellClicked -> play(event.index)
-              GameEvent.PlayAgain -> _uiState.value = GameUiState()
-          }
-      }
-      // play(): ignore a filled cell or a finished game; otherwise new board,
-      // result = resultOf(board), switch player. Use _uiState.update { it.copy(...) }
-  }
-  ```
-- [ ] No constructor parameters, so no factory or DI is needed (`viewModel()` creates it)
-- [ ] No `Context`/Compose imports; no events sent *to* the UI. The result is a **field** in the state, not an event [L7 s25]
-- [ ] `src/test/.../GameViewModelTest.kt` (plain JUnit, `GameViewModel()` directly) [L7 s35]:
-  X moves first · players alternate · filled cell ignored · no moves after a win · win detected · draw detected · Play again resets
-- [ ] *Optional extra (not required by the brief):* survive process death by keeping the board in `SavedStateHandle` [L7 s19–20]. Only do this if both partners can explain it.
-- [ ] **Commit** "Add GameViewModel and tests"
+## ⏭️ Phase 4 — Compose UI, Material 3 (YOU START HERE) [L4 s11, s17, s23; L5 s35; L7 s29]
 
-## Phase 4 — Compose UI, Material 3 [L4 s11, s17, s23; L5 s35; L7 s29]
-File `ui/GameScreen.kt`:
-- [ ] `GameRoute(viewModel: GameViewModel = viewModel())`: the only composable that knows the ViewModel
-  ```kotlin
-  val state by viewModel.uiState.collectAsStateWithLifecycle()
-  GameScreen(state = state, onEvent = viewModel::onEvent)
-  ```
-- [ ] `GameScreen(state, onEvent, modifier)`: stateless, has no logic, draws `state.result` with `when`
-- [ ] `StatusText(result, currentPlayer)` → "Turn: X" / "X wins" / "O wins" / "Draw" via `stringResource(R.string.turn, …)`
-- [ ] `Board(board, onCellClick)` → 3 `Row`s in a `Column`
-- [ ] `Cell(mark, onClick)` → M3 `Card`/`Surface` with `onClick`, square, ≥ 48 dp, colours from `MaterialTheme.colorScheme`
-- [ ] `PlayAgainButton(onClick)` → M3 `Button`, shown only when the game ended
-- [ ] Every component: `modifier: Modifier = Modifier` as the first optional parameter [L4 s11]
-- [ ] `@Preview`s of `GameScreen` with fake states (empty, mid-game, X wins, draw; light + dark). Previews need no ViewModel, which is one reason the screen never sees it
-- [ ] `MainActivity`: `setContent { Theme { Scaffold { GameRoute(Modifier.padding(it)) } } }`
-- [ ] Imports only from `androidx.compose.material3`
-- [ ] **Commit** "Add game UI"
+**Agent prompt, step 1 (plan mode, Shift+Tab):**
+> Read SPEC.md, CLAUDE.md and PLAN_WORK.md Phase 4. Plan the game screen in ui/GameScreen.kt and the changes to MainActivity.kt and strings.xml. Don't write code yet.
+
+Check its plan against the list below, push back on anything different, **then** let it build.
+
+### 4.1 `app/src/main/res/values/strings.xml`: all text here (no text in Kotlin)
+| Name | Text | Used for |
+|---|---|---|
+| `turn` | `Turn: %1$s` | "Turn: X" |
+| `wins` | `%1$s wins` | "X wins" / "O wins" |
+| `draw` | `Draw` | |
+| `play_again` | `Play again` | the button |
+
+### 4.2 New file `app/src/main/java/com/orchen/tictactoe/ui/GameScreen.kt`
+| Composable | What it must do |
+|---|---|
+| `GameRoute(modifier, viewModel: GameViewModel = viewModel())` | **The only composable that knows the ViewModel.** `val state by viewModel.uiState.collectAsStateWithLifecycle()` → `GameScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)` |
+| `GameScreen(state, onEvent, modifier)` | **Stateless, no logic.** Centered `Column`: `StatusText`, `Board`, and `PlayAgainButton` **only when `state.result != GameResult.Playing`**. Add `verticalScroll(rememberScrollState())` so nothing is cut off in landscape. |
+| `StatusText(result, currentPlayer, modifier)` | `when (result)` with no `else`: Playing → `stringResource(R.string.turn, currentPlayer.name)`, Win → `stringResource(R.string.wins, result.player.name)`, Draw → `stringResource(R.string.draw)`. Style `MaterialTheme.typography.headlineMedium`. |
+| `Board(board, onCellClick, modifier)` | `Column` of 3 `Row`s of 3 `Cell`s; cell number = `row * 3 + column`. `onCellClick(index)` |
+| `Cell(mark, onClick, modifier)` | M3 `Card(onClick = onClick)`, square **80.dp** (touch target ≥ 48 dp), shows `mark?.name ?: ""` centered. Colours from `MaterialTheme.colorScheme`. |
+| `PlayAgainButton(onClick, modifier)` | M3 `Button` with `stringResource(R.string.play_again)` |
+
+Rules to check in the agent's code (from `CLAUDE.md`):
+- [ ] `modifier: Modifier = Modifier` is the **first optional parameter** of every composable
+- [ ] Only `androidx.compose.material3` imports (no `androidx.compose.material.`)
+- [ ] `collectAsStateWithLifecycle()`, **not** `collectAsState()`
+- [ ] `GameScreen` and below never receive the ViewModel: only values and lambdas
+- [ ] No game state in `remember { }` / `mutableStateOf` in the UI
+- [ ] No hard-coded strings or colours
+- [ ] The UI does **not** re-check "is the cell filled / is the game over"; the ViewModel does that
+- [ ] `@Preview`s of `GameScreen` with fake `GameUiState`s: empty, mid-game, X wins, Draw; one light and one dark (`uiMode = Configuration.UI_MODE_NIGHT_YES`), wrapped in `TicTacToeTheme`
+
+### 4.3 `MainActivity.kt`
+- [ ] Replace `Greeting(name = "Android", modifier = Modifier.padding(innerPadding))` with `GameRoute(modifier = Modifier.padding(innerPadding))`
+- [ ] Delete `Greeting` and `GreetingPreview`
+- [ ] Keep `enableEdgeToEdge()`, `TicTacToeTheme` and `Scaffold`
+
+### 4.4 Check and commit
+- [ ] `./gradlew test` → 21 pass · `./gradlew assembleDebug` passes
+- [ ] EXPLAIN prompt: "List every file you changed and why; flag anything not in SPEC.md"
+- [ ] **Commit:** `Add game UI`
 
 ## Phase 5 — Verify (Build · Run · Explain) [L1 s41]
-- [ ] `./gradlew assembleDebug` and `./gradlew test` pass
-- [ ] X first, players alternate, status shows the turn
-- [ ] Tap a filled cell → nothing; tap after the game ended → nothing
-- [ ] Row, column and diagonal wins → "X wins" / "O wins"; full board → "Draw"
-- [ ] Play again resets, X starts
-- [ ] **Rotate mid-game** and **rotate after a win** → nothing resets; the landscape layout fits
-- [ ] Dark mode looks right
-- [ ] Read `GameViewModel.kt` in the L7 order: constructor, public members, imports, bodies
-- [ ] EXPLAIN prompt: "list every file you changed and why; flag anything not in SPEC.md"
-- [ ] **Commit** fixes
+On the emulator (rotate with the ⟳ buttons in the Running Devices toolbar):
+- [ ] X goes first, turns alternate, the status shows "Turn: X" / "Turn: O"
+- [ ] Tap on a filled cell → nothing happens
+- [ ] A row win, a column win and a diagonal win → "X wins" / "O wins"; full board → "Draw"
+- [ ] After a win, tapping empty cells does nothing; **Play again** appears
+- [ ] Play again → empty board, "Turn: X"
+- [ ] **Rotate mid-game** → board and turn unchanged ← the brief requires this
+- [ ] **Rotate after a win** → result and Play again still there
+- [ ] Landscape: the whole board is reachable (scroll if needed)
+- [ ] Dark mode (emulator Settings → Display) looks right
+- [ ] Read `GameViewModel.kt` in the L7 order: constructor → public members → imports → bodies [L7 s20]
+- [ ] Fix anything broken; log every agent mistake in `REVIEW_LOG.md`; **commit** fixes
 
 ## Phase 6 — Docs
-- [ ] `REVIEW_LOG.md`: the brief says ≥ 3, L1 s33 says **A1 asks for ≥ 4**, so write at least 4, in the course format:
+- [ ] Create **`REVIEW_LOG.md`** (doesn't exist yet). Brief: ≥ 3 entries; **L1 s33 says A1 asks for ≥ 4** → write at least 4, in the course format:
   ```
   ## 1 · <short title>
   Generated: <what the agent wrote>
@@ -155,44 +170,38 @@ File `ui/GameScreen.kt`:
   Fix:       <what we changed>
   Rule:      <the line we added to CLAUDE.md>
   ```
-  Likely candidates:
-  - state in `remember` (lost on rotation)
-  - public `MutableStateFlow`
-  - `collectAsState()` instead of `collectAsStateWithLifecycle()`
-  - screen receives the ViewModel
-  - Material 2 import
-  - hard-coded version or string
-  - `configChanges` in the manifest
-  - missing diagonal
-  - moves allowed after a win
-  - an agent proposing a ViewModel before L7: we noticed and checked with the lecturer
-- [ ] Record a 1–3 min screen video (a win, a draw, rotate mid-game, Play again) and upload it (unlisted YouTube / Drive)
-- [ ] `README.md`: what it is, how to run it (Android Studio → Run, or `./gradlew installDebug`), and a **link** to the video
-- [ ] **Commit** "Add README and REVIEW_LOG"
+  Each entry must be something **the agent** got wrong. Write it down the moment you catch it.
+- [ ] Record a **1–3 min** screen video: a win, a draw, a tap on a filled cell, **rotate mid-game**, Play again. Upload it (unlisted YouTube / Google Drive, "anyone with the link").
+- [ ] Create **`README.md`**: what the app is, how to run it (open in Android Studio → Run, or `./gradlew installDebug`), how to run the tests (`./gradlew test`), and a **link** to the video (not the video file).
+- [ ] **Commit:** `Add README and REVIEW_LOG`
 
 ## Phase 7 — Submit
-- [ ] `./gradlew clean assembleDebug` passes
-- [ ] No secrets in git: `git ls-files` shows no `local.properties`, `google-services.json` or keystores
-- [ ] Repo is **public**
-- [ ] `git tag a1` on the submitted commit → `git push origin main --tags`
-- [ ] Submit the repo link on Colman Moodle (no GitHub invites)
-- [ ] Course AI declaration form
-- [ ] Both partners explain every file out loud without the agent [L1 s42]
+- [ ] `./gradlew clean assembleDebug` passes and `./gradlew test` passes
+- [ ] No secrets in git: `git ls-files` shows no `local.properties`, `google-services.json` or `*.jks`/`*.keystore`
+- [ ] Repo is **public** on GitHub
+- [ ] Both partners walk through every file out loud, without the agent [L1 s42]
+- [ ] Tag the final commit, then push:
+  ```
+  git tag a1
+  git push origin main --tags
+  ```
+- [ ] Submit the **repo link** on Colman Moodle (no GitHub invites)
+- [ ] Fill in the course **AI declaration form**
 - [ ] Deadline: Thursday 23:59, last week of the semester (−10 per late day)
 
 ---
 
-## Target file layout
+## Final file layout (target)
 ```
-app/src/main/java/<package>/
-  MainActivity.kt
-  game/Game.kt                    Player, GameResult, winnerOf, resultOf (plain Kotlin)
-  ui/GameViewModel.kt             GameUiState, GameEvent, GameViewModel
-  ui/GameScreen.kt                GameRoute, GameScreen, StatusText, Board, Cell, PlayAgainButton, previews
-  ui/theme/                       from the template
-app/src/main/res/values/strings.xml
-app/src/test/java/<package>/GameTest.kt
-app/src/test/java/<package>/GameViewModelTest.kt
-gradle/libs.versions.toml
-SPEC.md  CLAUDE.md  REVIEW_LOG.md  README.md  PLAN_WORK.md
+app/src/main/java/com/orchen/tictactoe/
+  MainActivity.kt                 ✅ exists (Phase 4 changes it)
+  game/Game.kt                    ✅ done
+  ui/GameViewModel.kt             ✅ done
+  ui/GameScreen.kt                ⬜ Phase 4
+  ui/theme/                       ✅ template
+app/src/main/res/values/strings.xml   ⬜ Phase 4 adds 4 strings
+app/src/test/java/com/orchen/tictactoe/game/GameTest.kt        ✅ done
+app/src/test/java/com/orchen/tictactoe/ui/GameViewModelTest.kt ✅ done
+gradle/libs.versions.toml         ✅ done
+SPEC.md ✅  CLAUDE.md ✅  PLAN_WORK.md ✅  REVIEW_LOG.md ⬜  README.md ⬜
 ```
