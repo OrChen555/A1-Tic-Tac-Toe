@@ -14,13 +14,15 @@ A Tic Tac Toe game for Android, built with Jetpack Compose and Material 3. Two p
 
 ## Out of scope
 - Playing against the computer, online play, scores across games, settings, sounds.
+- Keeping the game after Android kills the app in the background (process death). Only rotation is required.
 
 ## Technical approach
 - Single Activity, UI in Compose with Material 3 only (no XML layouts).
-- Game state (board, current player, result) is held in a `ViewModel` so it survives rotation.
-- Win/draw logic is kept in plain Kotlin, separate from the UI.
+- Game state (board, current player, result) is held in a `ViewModel` so it survives rotation. The lecturer confirmed a ViewModel is allowed for A1.
+- UDF: the ViewModel exposes one read-only state, and the UI sends every tap through one `onEvent` function.
+- Win/draw logic is kept in plain Kotlin, separate from the UI, with unit tests.
 
 ## Done when
 - All behaviors above work on an emulator or device, including rotation mid-game.
-- `./gradlew assembleDebug` succeeds.
-- Repo has `README.md` (how to run + link to a 1–3 min screen recording), `CLAUDE.md`, `REVIEW_LOG.md` (≥3 agent mistakes), and a git tag `a1` on the submitted commit.
+- `./gradlew assembleDebug` and `./gradlew test` succeed.
+- Repo has `README.md` (how to run + link to a 1–3 min screen recording), `CLAUDE.md`, `REVIEW_LOG.md` (≥4 agent mistakes: the brief asks for 3, Lecture 1 says 4), and a git tag `a1` on the submitted commit.
